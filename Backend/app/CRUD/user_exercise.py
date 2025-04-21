@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from models.user import User
@@ -26,20 +27,21 @@ async def get_user_data(
     return result.scalars().first()
 async def get_user_exercise_data_by_name(
     db: AsyncSession, user_id: int, exercise_name: str
-) -> UserExerciseData | None:
+):
     stmt = select(UserExerciseData).filter(
         UserExerciseData.user_id == user_id,
         UserExerciseData.exercise_name == exercise_name
     )
     result = await db.execute(stmt)
-    record = result.scalars().first()
+    return result.scalars().all()
+    # record = result.scalars().first()
 
-    print("/n/n/n", record, "/n/n/n")
-    if record and not isinstance(record.mistake_percentages, dict):
-        print("MISTAKEEEEE: in the mistake_percentages: ", record.mistake_percentages)
-        record.mistake_percentages = {}
+    # print("/n/n/n", record, "/n/n/n")
+    # if record and not isinstance(record.mistake_percentages, dict):
+    #     print("MISTAKEEEEE: in the mistake_percentages: ", record.mistake_percentages)
+    #     record.mistake_percentages = {}
 
-    return record
+    # return result.scalars().all()
 
 async def get_user_exercise_data_by_date(
     db: AsyncSession, user_id: int, workout_date
