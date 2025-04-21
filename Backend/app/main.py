@@ -193,7 +193,7 @@ async def update_exercise(
 
 @app.get(
     "/Exercise/{exercise_name}",
-    response_model=ExerciseDataResponse
+    response_model=List(ExerciseDataResponse)
 )
 async def read_by_name(
     exercise_name: str,
