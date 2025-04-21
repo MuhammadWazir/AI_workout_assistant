@@ -104,7 +104,7 @@ const Home = () => {
                   </span>
                   {activeDropdown === "tracker" && (
                     <ul className="dropdown-menu">
-                      <li><a href="/tracker/date">Date Picker</a></li>
+                      <li><a href="/workout-tracker">Date Picker</a></li>
                       <li><a href="/tracker/data">Exercise Data</a></li>
                     </ul>
                   )}

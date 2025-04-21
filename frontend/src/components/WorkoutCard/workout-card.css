@@ -1,0 +1,124 @@
+.workout-card {
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  
+  .workout-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  }
+  
+  .workout-card-header {
+    padding: 1.25rem;
+    background: linear-gradient(135deg, #3a86ff, #5e60ce);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .workout-card-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  
+  .workout-time {
+    font-size: 0.9rem;
+    opacity: 0.9;
+  }
+  
+  .workout-card-content {
+    padding: 1.5rem;
+    display: flex;
+    gap: 1.5rem;
+  }
+  
+  .workout-score {
+    flex: 0 0 100px;
+    text-align: center;
+  }
+  
+  .score-circle {
+    width: 100px;
+    height: 100px;
+    margin-bottom: 0.5rem;
+  }
+  
+  .workout-score p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #666;
+    font-weight: 500;
+  }
+  
+  .workout-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+  
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .detail-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  
+  .detail-label {
+    font-weight: 600;
+    color: #555;
+  }
+  
+  .detail-value {
+    font-weight: 500;
+    color: #333;
+  }
+  
+  .mistakes {
+    color: #ff5722;
+  }
+  
+  .workout-card-footer {
+    padding: 1rem 1.5rem;
+    background-color: #f9f9f9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #eee;
+    color: #3a86ff;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  
+  .workout-card-footer svg {
+    transition: transform 0.3s ease;
+  }
+  
+  .workout-card:hover .workout-card-footer svg {
+    transform: translateX(3px);
+  }
+  
+  @media (max-width: 480px) {
+    .workout-card-content {
+      flex-direction: column;
+      align-items: center;
+    }
+  
+    .workout-details {
+      width: 100%;
+    }
+  }
+  

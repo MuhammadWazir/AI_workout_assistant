@@ -621,7 +621,16 @@ function Exercise() {
   const [feedbackMode, setFeedbackMode] = useState("audio")
   const [alertMessage, setAlertMessage] = useState("")
   const [showAlert, setShowAlert] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
 
+  useEffect(() => {
+    const token = localStorage.getItem("access_token")
+    if (token) {
+      setIsAuthenticated(true)
+    } else {
+      setIsAuthenticated(false)
+    }
+  }, [])
   // Get exercise instructions
   const exerciseInfo = exerciseInstructions[slug] || {
     title: slug.replace(/_/g, " "),
@@ -984,10 +993,17 @@ function Exercise() {
     if (videoRef.current && videoRef.current.srcObject instanceof MediaStream) {
       videoRef.current.srcObject.getTracks().forEach((track) => track.stop())
     }
-
+  
     // Calculate Mistake Percentages
     const totalFrames = frameResults.length
     const mistakeCounts = {}
+    let frame = frameResults[0];
+    Object.keys(frame).forEach((key) => {
+      if (key !== "breakpoint" && key !== "initialPosition") {
+          mistakeCounts[key] =0;
+
+      }
+    })
     frameResults.forEach((frame) => {
       if (frame && typeof frame === "object") {
         Object.keys(frame).forEach((key) => {
@@ -1005,17 +1021,41 @@ function Exercise() {
     for (const key in mistakeCounts) {
       mistakePercentages[key] = (mistakeCounts[key] / totalFrames) * 100
     }
-
-    const reportData = {
-      repCount: slug !== "plank" ? reps : 0,
-      mistakePercentages,
+    console.log("mistake percentages: ");
+    console.log(mistakePercentages)
+    // Calculate overall form score (100 - average mistake percentage)
+    const calculateOverallScore = () => {
+      const mistakeValues = Object.values(mistakePercentages)
+      if (mistakeValues.length === 0) return 100
+  
+      const averageMistake = mistakeValues.reduce((sum, val) => sum + val, 0) / mistakeValues.length
+      return Math.max(0, Math.min(100, 100 - averageMistake))
     }
-
-    try {
-      await axios.post("http://localhost:3000/report", reportData)
+  
+    const score = calculateOverallScore()
+  
+    const reportData = {
+      exercise_name: slug,
+      workout_date: new Date().toISOString().split('T')[0], 
+      rep_count: slug !== "plank" ? reps : 0,
+      mistake_percentages: mistakePercentages,
+      score: score,
+    };
+    console.log("report data: ")
+    console.log(reportData);
+    if(isAuthenticated){
+      try {
+        const accessToken = localStorage.getItem('access_token');
+        await axios.post("http://localhost:8080/Exercise", reportData, {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
     } catch (error) {
       console.error("Error sending report", error)
     }
+    }
+    
     console.log(frameResults)
     navigate(`/report/${slug}`, {
       state: { results: frameResults, report: reportData },

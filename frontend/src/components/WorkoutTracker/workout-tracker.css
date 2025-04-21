@@ -1,0 +1,193 @@
+/* Workout Tracker Styles */
+*,
+*::before,
+*::after {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+#root,
+#__next {
+  background-color: #000000;
+  min-height: 100vh;
+}
+
+/* Override react-datepicker styles */
+.react-datepicker,
+.react-datepicker__header,
+.react-datepicker__month-container,
+.react-datepicker__day,
+.react-datepicker__current-month,
+.react-datepicker__day-name,
+.react-datepicker-popper {
+  background-color: #121212 !important;
+  color: #ffffff !important;
+  border-color: #333333 !important;
+}
+
+.react-datepicker__day:hover {
+  background-color: #007aff !important;
+}
+
+.react-datepicker__day--selected {
+  background-color: #007aff !important;
+}
+
+.react-datepicker__triangle {
+  display: none !important;
+}
+
+.workout-tracker-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #000000;
+  color: #ffffff;
+  min-height: 100vh;
+}
+
+.tracker-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.tracker-header h1 {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+  color: #007aff;
+  font-weight: 600;
+}
+
+.tracker-header p {
+  color: #aaaaaa;
+  font-size: 1.1rem;
+}
+
+.date-picker-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  gap: 1rem;
+  background-color: #000000;
+  padding: 0.5rem 0;
+}
+
+.date-picker-container label {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #ffffff;
+}
+
+.date-picker {
+  padding: 0.75rem 1rem;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  font-size: 1rem;
+  width: 200px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background-color: #121212;
+  color: #ffffff;
+}
+
+.date-picker:hover,
+.date-picker:focus {
+  border-color: #007aff;
+  outline: none;
+}
+
+.workout-content {
+  min-height: 200px;
+}
+
+.workout-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  border-top-color: #007aff;
+  animation: spin 1s ease-in-out infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-message,
+.no-data-message {
+  text-align: center;
+  padding: 3rem;
+  background-color: #121212;
+  border-radius: 8px;
+  color: #aaaaaa;
+}
+
+.error-message p {
+  color: #ff4d4d;
+  font-weight: 500;
+}
+
+.no-data-message p {
+  margin: 0.5rem 0;
+}
+
+.no-data-message p:first-child {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .tracker-header h1 {
+    font-size: 2rem;
+  }
+
+  .workout-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Fix for any potential white space at bottom */
+body::after {
+  content: "";
+  display: block;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  z-index: -1;
+  background-color: #000000;
+}

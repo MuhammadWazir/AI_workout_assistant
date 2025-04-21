@@ -8,7 +8,7 @@ import "./login_style.css";
 const Login = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    email: "",
+    username: "",
     password: "",
   });
   const [error, setError] = useState("");
@@ -23,13 +23,15 @@ const Login = () => {
     e.preventDefault();
     setError("");
     setIsSubmitting(true);
-
+    const formDataEncoded = new URLSearchParams();
+    formDataEncoded.append("username", formData.username);
+    formDataEncoded.append("password", formData.password);
     try {
       const response = await axios.post(
         "http://localhost:8080/auth/login",
-        formData,
+        formDataEncoded,
         {
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/x-www-form-urlencoded" }, // Fix header
         }
       );
 
@@ -102,12 +104,12 @@ const Login = () => {
           <div className="input-wrapper">
             <Profile className="design-component-instance-node input-icon" />
             <input
-              id="email"
-              name="email"
+              id="username"
+              name="username"
               type="text"
               className="text-input"
-              placeholder="Email"
-              value={formData.email}
+              placeholder="username"
+              value={formData.username}
               onChange={handleChange}
               required
             />

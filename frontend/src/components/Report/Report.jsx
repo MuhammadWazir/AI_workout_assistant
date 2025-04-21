@@ -10,7 +10,7 @@ function Report() {
   const { results, report } = location.state || {}
 
   // Check if the set counts (minimum 3 reps)
-  const setCountsAsValid = report && report.repCount >= 3
+  const setCountsAsValid = report && report.rep_count >= 3
 
   // Format mistake type for display
   const formatMistakeType = (mistakeType) => {
@@ -31,11 +31,15 @@ function Report() {
 
   // Calculate overall form score (100 - average mistake percentage)
   const calculateOverallScore = () => {
-    if (!report || !report.mistakePercentages) return 100
-
-    const mistakeValues = Object.values(report.mistakePercentages)
+    if (report && report.score !== undefined) {
+      return report.score 
+    }
+    
+    if (!report || !report.mistake_percentages) return 100
+  
+    const mistakeValues = Object.values(report.mistake_percentages)
     if (mistakeValues.length === 0) return 100
-
+  
     const averageMistake = mistakeValues.reduce((sum, val) => sum + val, 0) / mistakeValues.length
     return Math.max(0, Math.min(100, 100 - averageMistake))
   }
@@ -55,7 +59,7 @@ function Report() {
           <div className="invalid-set-icon">⚠️</div>
           <h3>Set Does Not Count</h3>
           <p>
-            You completed <span className="highlight">{report?.repCount || 0} repetitions</span>.
+            You completed <span className="highlight">{report?.rep_count || 0} repetitions</span>.
           </p>
           <p>A minimum of 3 repetitions is required for a valid set.</p>
         </div>
@@ -99,16 +103,16 @@ function Report() {
 
           <div className="rep-count">
             <h3>Repetitions</h3>
-            <div className="rep-number">{report?.repCount || 0}</div>
+            <div className="rep-number">{report?.rep_count || 0}</div>
           </div>
         </div>
 
         <div className="mistakes-analysis">
           <h3>Mistake Analysis</h3>
 
-          {report && report.mistakePercentages && Object.keys(report.mistakePercentages).length > 0 ? (
+          {report && report.mistake_percentages && Object.keys(report.mistake_percentages).length > 0 ? (
             <div className="mistakes-grid">
-              {Object.entries(report.mistakePercentages).map(([mistakeType, percentage], index) => (
+              {Object.entries(report.mistake_percentages).map(([mistakeType, percentage], index) => (
                 <div className="mistake-item" key={index}>
                   <div className="mistake-chart">
                     <CircularProgressbar
@@ -137,9 +141,9 @@ function Report() {
         <div className="feedback-section">
           <h3>Feedback</h3>
           <div className="feedback-content">
-            {report && report.mistakePercentages ? (
+            {report && report.mistake_percentages ? (
               <ul className="feedback-list">
-                {Object.entries(report.mistakePercentages)
+                {Object.entries(report.mistake_percentages)
                   .sort(([, a], [, b]) => b - a)
                   .map(([mistakeType, percentage], index) => {
                     if (percentage > 20) {
@@ -161,7 +165,7 @@ function Report() {
               <p>No specific feedback available for this session.</p>
             )}
 
-            {(!report?.mistakePercentages || Object.values(report.mistakePercentages).every((p) => p <= 20)) && (
+            {(!report?.mistake_percentages || Object.values(report.mistake_percentages).every((p) => p <= 20)) && (
               <p className="positive-feedback">Your form looks great! Keep up the good work.</p>
             )}
           </div>
@@ -199,7 +203,7 @@ function getFeedbackForMistake(mistakeType, percentage) {
     knee_over_toe: `Your knee is extending past your toes, which can strain your joints. Keep your knee aligned with your ankle.`,
   }
 
-  return feedbackMap[mistakeType] || `Work on improving your ${formatMistakeType(mistakeType).toLowerCase()} technique.`
+  return feedbackMap[mistakeType] || `Work on improving your ${formatMistakeType(mistakeType).toLowerCase()} technique.`;
 }
 
 // Helper function to format mistake type for display
