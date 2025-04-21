@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import "./home_style.css"
 import ExerciseCard from "../ExerciseCard/ExerciseCard"
 import HeroSection from "../HeroSection/HeroSection"
-
+import { jwtDecode } from "jwt-decode";
 const Home = () => {
   const exercises = [
     { name: "Plank", imageSrc: "./plank.png", altText: "Plank", slug: "plank" },
@@ -23,6 +23,19 @@ const Home = () => {
 
   useEffect(() => {
     // Trigger animation after component mounts
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        if (decodedToken.exp * 1000 < Date.now()) {
+          localStorage.removeItem("access_token");
+        }
+      } catch (error) {
+        // Handle invalid/expired tokens
+        console.error("Invalid token:", error);
+        localStorage.removeItem("access_token");
+      }
+    }
     setHeroMounted(true);
   }, []);
 
@@ -65,7 +78,7 @@ const Home = () => {
     <main className="home">
       <header className="main-header">
         <div className="logo">
-          <h1>FitTrack</h1>
+          <h1>Aspirex</h1>
         </div>
 
         <nav className="main-nav">
@@ -104,8 +117,8 @@ const Home = () => {
                   </span>
                   {activeDropdown === "tracker" && (
                     <ul className="dropdown-menu">
-                      <li><a href="/workout-tracker">Date Picker</a></li>
-                      <li><a href="/tracker/data">Exercise Data</a></li>
+                      <li><a href="/workout-tracker-date">Date Picker</a></li>
+                      <li><a href="/workout-tracker-name">Exercise Data</a></li>
                     </ul>
                   )}
                 </li>

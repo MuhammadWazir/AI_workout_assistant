@@ -614,7 +614,7 @@ function Exercise() {
   const navigate = useNavigate()
 
   const [isStarted, setIsStarted] = useState(false)
-  const [reps, setReps] = useState(0)
+  const [rep_count, setRep_count] = useState(0)
   const [frameResults, setFrameResults] = useState([])
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
@@ -869,7 +869,7 @@ function Exercise() {
             .slice(prevInitialIndex + 1, lastIndex)
             .some((frame) => frame.breakpoint === 1)
           if (hasBreakpoint) {
-            setReps((prev) => prev + 1)
+            setRep_count((prev) => prev + 1)
             lastRepIndex.current = lastIndex
           }
         }
@@ -1037,7 +1037,7 @@ function Exercise() {
     const reportData = {
       exercise_name: slug,
       workout_date: new Date().toISOString().split('T')[0], 
-      rep_count: slug !== "plank" ? reps : 0,
+      rep_count: slug !== "plank" ? rep_count : 0,
       mistake_percentages: mistakePercentages,
       score: score,
     };
@@ -1186,7 +1186,7 @@ function Exercise() {
 
           <div className="reps-counter">
             <div className="reps-label">REPETITIONS</div>
-            <div className="reps-value">{reps}</div>
+            <div className="reps-value">{rep_count}</div>
           </div>
 
           <button onClick={handleStop} className="exercise-button stop-button">

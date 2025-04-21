@@ -3,17 +3,21 @@
 import { useNavigate } from "react-router-dom"
 import { CircularProgressbar, buildStyles } from "react-circular-progressbar"
 import "react-circular-progressbar/dist/styles.css"
-import "./workout-card.css"
+import "./workout-card-date.css"
 
-const WorkoutCard = ({ workout, selectedDate }) => {
+const WorkoutCardDate = ({ workout, selectedDate }) => {
   const navigate = useNavigate()
 
   const handleCardClick = () => {
-    navigate(`/previous-report/${workout.id}`, {
-      state: {
-        workout,
-        selectedDate,
-      },
+    const reportData = {
+      exercise_name: workout.exercise_name,
+      workout_date: workout.workout_date, 
+      rep_count: workout.rep_count,
+      mistake_percentages: workout.mistake_percentages,
+      score: workout.score,
+    };
+    navigate(`/report/${workout.exercise_name}`, {
+      state: {report: reportData },
     })
   }
 
@@ -106,4 +110,4 @@ const WorkoutCard = ({ workout, selectedDate }) => {
   )
 }
 
-export default WorkoutCard
+export default WorkoutCardDate
