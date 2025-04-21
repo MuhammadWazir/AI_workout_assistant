@@ -5,6 +5,7 @@ import Register from './Register/Register';
 import Home from "./Home/Home"
 import Exercise from './Exercise/Exercise';
 import Report from './Report/Report';
+import WorkoutTracker from './WorkoutTracker/WorkoutTracker';
 import '../styles/main.css';
 
 function App() {
@@ -17,6 +18,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/exercise/:name" element={<Exercise />} />
           <Route path="/report/:name" element={<Report />} />
+          <Route path="/workout-tracker" element={<WorkoutTracker />} />
         </Routes>
       </div>
     </Router>
