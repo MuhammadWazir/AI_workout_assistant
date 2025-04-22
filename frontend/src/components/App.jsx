@@ -12,8 +12,8 @@ import '../styles/main.css';
 function App() {
   return (
     <Router>
-      <div className="App container">
-        <Routes>
+      <div className="app-container">
+        <Routes className ="routes-container">
           <Route path="/" element={<Home />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />

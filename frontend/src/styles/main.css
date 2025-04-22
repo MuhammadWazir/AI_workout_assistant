@@ -10,6 +10,9 @@
   --white-color: #FFFFFF;
   --danger-color: #FF3B30;
 }
+#root{
+  width:100%;
+}
 
 body {
   font-family: 'Inter', sans-serif;
@@ -19,6 +22,10 @@ body {
   padding: 0;
 }
 
+.app-container{
+  align-self: center;
+  width:100%
+}
 .container {
   max-width: 414px;
   margin: 0 auto;
@@ -94,4 +101,9 @@ body {
   flex-direction: column;
   gap: 10px;
   margin-top: 20px;
+}
+
+.routes-container {
+  width: 100%;
+  max-width: 100%;
 }

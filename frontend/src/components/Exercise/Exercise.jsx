@@ -249,8 +249,8 @@ const analyzeShoulderPress = (landmarks) => {
   const rightWrist = getCoordinates(landmarks, LANDMARKS.RIGHT_WRIST)
 
   const armsTooWide =
-    calculateAngle(leftShoulder, rightShoulder, rightElbow) > 150 ||
-    calculateAngle(rightShoulder, leftShoulder, leftElbow) > 150
+    calculateAngle(leftShoulder, rightShoulder, rightElbow) > 140 ||
+    calculateAngle(rightShoulder, leftShoulder, leftElbow) > 140
       ? 1
       : 0
 
@@ -315,11 +315,11 @@ const analyzeBenchPress = (landmarks) => {
 
   const shoulderWidth = calculateAngle(leftShoulder, rightShoulder, rightShoulder)
   const wristWidth = calculateAngle(leftWrist, rightWrist, rightWrist)
-  const wristsTooNarrow = wristWidth < 1.1 * shoulderWidth ? 1 : 0
+  const wristsTooNarrow = wristWidth < 1.3 * shoulderWidth ? 1 : 0
 
   const initialPosition =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) < 90 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) < 90
+    calculateAngle(leftWrist, leftElbow, leftShoulder) < 120 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) < 120
       ? 1
       : 0
   const breakpoint =

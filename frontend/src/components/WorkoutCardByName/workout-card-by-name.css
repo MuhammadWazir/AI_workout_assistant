@@ -5,6 +5,7 @@
     overflow: hidden;
     transition: all 0.3s ease;
     cursor: pointer;
+    width:400px;
     border: 1px solid #eeeeee;
   }
   
