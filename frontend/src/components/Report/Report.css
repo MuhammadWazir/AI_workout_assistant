@@ -7,7 +7,6 @@
     --danger-color: #ff5400;
     --text-color: #333333;
     --light-text: #666666;
-    --background-color: #f5f5f5;
     --card-background: #ffffff;
     --border-radius: 8px;
     --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -16,7 +15,6 @@
   
   body {
     font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    background-color: var(--background-color);
     color: var(--text-color);
     margin: 0;
     padding: 0;
@@ -28,9 +26,7 @@
     max-width: 900px;
     margin: 2rem auto;
     padding: 1.5rem;
-    background-color: var(--card-background);
     border-radius: var(--border-radius);
-    box-shadow: var(--box-shadow);
   }
   
   /* Report header */
@@ -58,7 +54,6 @@
   .invalid-set {
     text-align: center;
     padding: 3rem 1rem;
-    background-color: #fff5f5;
     border-radius: var(--border-radius);
     margin-bottom: 2rem;
   }
@@ -151,7 +146,6 @@
   .mistake-item {
     display: flex;
     align-items: center;
-    background-color: #f9f9f9;
     padding: 1rem;
     border-radius: var(--border-radius);
     transition: var(--transition);
@@ -207,7 +201,6 @@
   }
   
   .feedback-content {
-    background-color: #f9f9f9;
     padding: 1.5rem;
     border-radius: var(--border-radius);
   }
@@ -221,7 +214,6 @@
   .feedback-item {
     margin-bottom: 1.25rem;
     padding-bottom: 1.25rem;
-    border-bottom: 1px solid #eaeaea;
   }
   
   .feedback-item:last-child {

@@ -248,20 +248,21 @@ const analyzeShoulderPress = (landmarks) => {
   const rightElbow = getCoordinates(landmarks, LANDMARKS.RIGHT_ELBOW)
   const rightWrist = getCoordinates(landmarks, LANDMARKS.RIGHT_WRIST)
 
-  const armsTooWide =
-    calculateAngle(leftShoulder, rightShoulder, rightElbow) > 150 ||
-    calculateAngle(rightShoulder, leftShoulder, leftElbow) > 150
-      ? 1
-      : 0
+  
 
   const initialPosition =
     calculateAngle(leftWrist, leftElbow, leftShoulder) < 90 &&
     calculateAngle(rightWrist, rightElbow, rightShoulder) < 90
       ? 1
       : 0
+  const armsTooWide =
+  initialPosition==1 & (calculateAngle(leftShoulder, rightShoulder, rightElbow) > 175 &&
+  calculateAngle(rightShoulder, leftShoulder, leftElbow) > 175)
+        ? 1
+        : 0
   const breakpoint =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) > 160 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) > 160
+    calculateAngle(leftWrist, leftElbow, leftShoulder) > 150 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) > 150
       ? 1
       : 0
 
@@ -272,8 +273,7 @@ const analyzeShoulderPress = (landmarks) => {
   }
 }
 
-const analyzeCableLateralRaises = (landmarks) => {
-  // ... (unchanged code)
+const analyzeStraightCableLateralRaises = (landmarks) => {
   const leftShoulder = getCoordinates(landmarks, LANDMARKS.LEFT_SHOULDER)
   const leftElbow = getCoordinates(landmarks, LANDMARKS.LEFT_ELBOW)
   const leftWrist = getCoordinates(landmarks, LANDMARKS.LEFT_WRIST)
@@ -313,13 +313,13 @@ const analyzeBenchPress = (landmarks) => {
   const rightWrist = getCoordinates(landmarks, LANDMARKS.RIGHT_WRIST)
   const rightHip = getCoordinates(landmarks, LANDMARKS.RIGHT_HIP)
 
-  const shoulderWidth = calculateAngle(leftShoulder, rightShoulder, rightShoulder)
-  const wristWidth = calculateAngle(leftWrist, rightWrist, rightWrist)
-  const wristsTooNarrow = wristWidth < 1.1 * shoulderWidth ? 1 : 0
+  const shoulderWidth = Math.abs(leftShoulder.x - rightShoulder.x)
+  const wristWidth    = Math.abs(leftWrist.x    - rightWrist.x)
+  const wristsTooNarrow = wristWidth < 1.3 * shoulderWidth ? 1 : 0
 
   const initialPosition =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) < 90 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) < 90
+    calculateAngle(leftWrist, leftElbow, leftShoulder) < 120 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) < 120
       ? 1
       : 0
   const breakpoint =
@@ -346,30 +346,30 @@ const analyzeInclinedPress = (landmarks) => {
   const rightWrist = getCoordinates(landmarks, LANDMARKS.RIGHT_WRIST)
   const rightHip = getCoordinates(landmarks, LANDMARKS.RIGHT_HIP)
 
-  const leftAngle = calculateAngle(leftElbow, leftShoulder, leftHip)
-  const rightAngle = calculateAngle(rightElbow, rightShoulder, rightHip)
-  const flaredElbows = leftAngle > 45 || rightAngle > 45 ? 1 : 0
-
   const initialPosition =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) < 90 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) < 90
+    calculateAngle(leftWrist, leftElbow, leftShoulder) < 120 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) < 120
       ? 1
       : 0
+      const armsTooWide =
+      initialPosition==1 & (calculateAngle(leftShoulder, rightShoulder, rightElbow) > 175 &&
+      calculateAngle(rightShoulder, leftShoulder, leftElbow) > 175)
+            ? 1
+            : 0
   const breakpoint =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) > 170 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) > 170
+    calculateAngle(leftWrist, leftElbow, leftShoulder) > 160 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) > 160
       ? 1
       : 0
 
   return {
-    flaredElbows,
+    armsTooWide,
     breakpoint,
     initialPosition,
   }
 }
 
 const analyzeCableCrossover = (landmarks) => {
-  // ... (unchanged code)
   const leftShoulder = getCoordinates(landmarks, LANDMARKS.LEFT_SHOULDER)
   const leftElbow = getCoordinates(landmarks, LANDMARKS.LEFT_ELBOW)
   const leftWrist = getCoordinates(landmarks, LANDMARKS.LEFT_WRIST)
@@ -417,13 +417,13 @@ const analyzeRopeExtensions = (landmarks) => {
   const flaredElbows = leftShoulderAngle > 120 || rightShoulderAngle > 120 ? 1 : 0
 
   const initialPosition =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) < 120 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) < 120
+    calculateAngle(leftWrist, leftElbow, leftShoulder) < 130 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) < 130
       ? 1
       : 0
   const breakpoint =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) > 170 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) > 170
+    calculateAngle(leftWrist, leftElbow, leftShoulder) > 160 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) > 160
       ? 1
       : 0
 
@@ -614,7 +614,7 @@ function Exercise() {
   const navigate = useNavigate()
 
   const [isStarted, setIsStarted] = useState(false)
-  const [reps, setReps] = useState(0)
+  const [rep_count, setRep_count] = useState(0)
   const [frameResults, setFrameResults] = useState([])
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
@@ -740,7 +740,8 @@ function Exercise() {
             analysisResult = analyzeShoulderPress(landmarks)
             break
           case "cable_lateral_raises":
-            analysisResult = analyzeCableLateralRaises(landmarks)
+            analysisResult = analyzeStraightCableLateralRaises
+          (landmarks)
             break
           case "bench_press":
             analysisResult = analyzeBenchPress(landmarks)
@@ -869,7 +870,7 @@ function Exercise() {
             .slice(prevInitialIndex + 1, lastIndex)
             .some((frame) => frame.breakpoint === 1)
           if (hasBreakpoint) {
-            setReps((prev) => prev + 1)
+            setRep_count((prev) => prev + 1)
             lastRepIndex.current = lastIndex
           }
         }
@@ -944,8 +945,8 @@ function Exercise() {
         }
         break
       case "inclined_dumbell_press":
-        if (mistakeType === "flaredElbows") {
-          audioFile = "/audio/bring_your_elbows_together.mp3"
+        if (mistakeType === "armsTooWide") {
+          audioFile = "/audio/arms_too_wide.mp3"
         }
         break
       case "plank":
@@ -1037,7 +1038,7 @@ function Exercise() {
     const reportData = {
       exercise_name: slug,
       workout_date: new Date().toISOString().split('T')[0], 
-      rep_count: slug !== "plank" ? reps : 0,
+      rep_count: slug !== "plank" ? rep_count : 0,
       mistake_percentages: mistakePercentages,
       score: score,
     };
@@ -1186,7 +1187,7 @@ function Exercise() {
 
           <div className="reps-counter">
             <div className="reps-label">REPETITIONS</div>
-            <div className="reps-value">{reps}</div>
+            <div className="reps-value">{rep_count}</div>
           </div>
 
           <button onClick={handleStop} className="exercise-button stop-button">

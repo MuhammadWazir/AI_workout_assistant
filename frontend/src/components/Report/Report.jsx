@@ -96,6 +96,7 @@ function Report() {
                   pathColor: getColorForPercentage(100 - overallScore),
                   textColor: "#333",
                   trailColor: "#d6d6d6",
+                  backgroundColor:"#F2F2F7",
                 })}
               />
             </div>

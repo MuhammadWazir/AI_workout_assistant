@@ -1,0 +1,164 @@
+/* Workout Tracker By Name Styles - Light Mode */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100%;
+  overflow-x: hidden;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start; 
+}
+
+.workout-tracker-container.light-mode {
+  width: 100%;
+  padding: 2rem 1rem;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: #333333;
+  min-height: 100vh;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tracker-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.tracker-header h1 {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+  color: #007aff;
+  font-weight: 600;
+}
+
+.tracker-header p {
+  color: #666666;
+  font-size: 1.1rem;
+}
+
+.exercise-selector-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.exercise-selector-container label {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #333333;
+}
+
+.exercise-select {
+  padding: 0.75rem 1rem;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  font-size: 1rem;
+  width: 200px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #333333;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23333333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  padding-right: 32px;
+}
+
+.exercise-select:hover,
+.exercise-select:focus {
+  border-color: #007aff;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.1);
+}
+
+.workout-content {
+  min-height: 200px;
+}
+
+.workout-cards {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  border-top-color: #007aff;
+  animation: spin 1s ease-in-out infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-message,
+.no-data-message {
+  text-align: center;
+  padding: 3rem;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  color: #666666;
+  border: 1px dashed #dddddd;
+}
+
+.error-message p {
+  color: #ff3b30;
+  font-weight: 500;
+}
+
+.no-data-message p {
+  margin: 0.5rem 0;
+}
+
+.no-data-message p:first-child {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #333333;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .tracker-header h1 {
+    font-size: 2rem;
+  }
+
+  .workout-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .exercise-selector-container {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .exercise-select {
+    width: 100%;
+  }
+}

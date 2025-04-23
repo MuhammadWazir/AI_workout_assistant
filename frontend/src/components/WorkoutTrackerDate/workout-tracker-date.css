@@ -1,10 +1,4 @@
 /* Workout Tracker Styles */
-*,
-*::before,
-*::after {
-  background-color: #000000;
-  color: #ffffff;
-}
 
 html,
 body {
@@ -12,14 +6,12 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
-  background-color: #000000;
   overflow-x: hidden;
   min-height: 100vh;
 }
 
 #root,
 #__next {
-  background-color: #000000;
   min-height: 100vh;
 }
 
@@ -31,8 +23,6 @@ body {
 .react-datepicker__current-month,
 .react-datepicker__day-name,
 .react-datepicker-popper {
-  background-color: #121212 !important;
-  color: #ffffff !important;
   border-color: #333333 !important;
 }
 
@@ -53,8 +43,6 @@ body {
   margin: 0 auto;
   padding: 2rem 1rem;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #000000;
-  color: #ffffff;
   min-height: 100vh;
 }
 
@@ -71,7 +59,7 @@ body {
 }
 
 .tracker-header p {
-  color: #aaaaaa;
+
   font-size: 1.1rem;
 }
 
@@ -81,14 +69,12 @@ body {
   justify-content: space-between;
   margin-bottom: 2rem;
   gap: 1rem;
-  background-color: #000000;
   padding: 0.5rem 0;
 }
 
 .date-picker-container label {
   font-weight: 600;
   font-size: 1.1rem;
-  color: #ffffff;
 }
 
 .date-picker {
@@ -100,8 +86,6 @@ body {
   text-align: center;
   cursor: pointer;
   transition: all 0.3s ease;
-  background-color: #121212;
-  color: #ffffff;
 }
 
 .date-picker:hover,
@@ -148,9 +132,8 @@ body {
 .no-data-message {
   text-align: center;
   padding: 3rem;
-  background-color: #121212;
   border-radius: 8px;
-  color: #aaaaaa;
+
 }
 
 .error-message p {
@@ -179,7 +162,6 @@ body {
   }
 }
 
-/* Fix for any potential white space at bottom */
 body::after {
   content: "";
   display: block;
@@ -189,5 +171,4 @@ body::after {
   right: 0;
   height: 100vh;
   z-index: -1;
-  background-color: #000000;
 }

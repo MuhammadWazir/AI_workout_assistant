@@ -5,20 +5,22 @@ import Register from './Register/Register';
 import Home from "./Home/Home"
 import Exercise from './Exercise/Exercise';
 import Report from './Report/Report';
-import WorkoutTracker from './WorkoutTracker/WorkoutTracker';
+import WorkoutTrackerDate from './WorkoutTrackerDate/WorkoutTrackerDate';
+import WorkoutTrackerByName from './WorkoutTrackerByName/WorkoutTrackerByName';
 import '../styles/main.css';
 
 function App() {
   return (
     <Router>
-      <div className="App container">
-        <Routes>
+      <div className="app-container">
+        <Routes className ="routes-container">
           <Route path="/" element={<Home />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/exercise/:name" element={<Exercise />} />
           <Route path="/report/:name" element={<Report />} />
-          <Route path="/workout-tracker" element={<WorkoutTracker />} />
+          <Route path="/workout-tracker-date" element={<WorkoutTrackerDate />} />
+          <Route path="/workout-tracker-name" element={<WorkoutTrackerByName />} />
         </Routes>
       </div>
     </Router>

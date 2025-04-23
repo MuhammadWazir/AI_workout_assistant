@@ -2,12 +2,12 @@ import { useState, useEffect } from "react"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import axios from "axios"
-import WorkoutCard from "../WorkoutCard/WorkoutCard"
-// import "./workout-tracker.css"
+import WorkoutCardDate from "../WorkoutCardDate/WorkoutCardDate"
+import "./workout-tracker-date.css"
 import { useNavigate } from "react-router-dom"
 import { jwtDecode } from "jwt-decode";
 
-const WorkoutTracker = () => {
+const WorkoutTrackerDate = () => {
   const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [workoutData, setWorkoutData] = useState([])
@@ -21,12 +21,20 @@ const WorkoutTracker = () => {
       // Format date as YYYY-MM-DD
       const workout_date = date.toISOString().split("T")[0]
       const token = localStorage.getItem("access_token");
-      const decodedToken = jwtDecode(token); // Use a library like `jwt-decode`
-      if (decodedToken.exp * 1000 < Date.now()) {
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        if (decodedToken.exp * 1000 < Date.now()) {
+          localStorage.removeItem("access_token");
+          navigate("/login");
+        }
+      } catch (error) {
+        // Handle invalid/expired tokens
+        console.error("Invalid token:", error);
         localStorage.removeItem("access_token");
         navigate("/login");
       }
-      console.log(localStorage.getItem("access_token"))
+    }
       const response = await axios.get(`http://localhost:8080/Exercise/date/${workout_date}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
@@ -87,7 +95,7 @@ const WorkoutTracker = () => {
         ) : workoutData.length > 0 ? (
           <div className="workout-cards">
             {workoutData.map((workout) => (
-              <WorkoutCard key={workout.id} workout={workout} selectedDate={selectedDate} />
+              <WorkoutCardDate key={workout.id} workout={workout} selectedDate={selectedDate} />
             ))}
           </div>
         ) : (
@@ -101,4 +109,4 @@ const WorkoutTracker = () => {
   )
 }
 
-export default WorkoutTracker
+export default WorkoutTrackerDate
