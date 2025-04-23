@@ -5,7 +5,6 @@ import pickle
 
 router = APIRouter()
 
-# Utility to load a model from a pickle file
 def load_model(path):
     with open(path, 'rb') as model_file:
         return pickle.load(model_file)

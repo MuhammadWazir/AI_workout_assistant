@@ -12,4 +12,5 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     role = Column(String, default="user") 
         
+    messages = relationship("ChatMessage", back_populates = "user", cascade="all, delete-orphan")
     exercise_data = relationship("UserExerciseData", back_populates="user", cascade="all, delete-orphan")

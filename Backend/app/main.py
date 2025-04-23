@@ -1,9 +1,10 @@
+import asyncio
 from datetime import date
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Depends, Path
 from schemas.user_exercise import ExerciseDataCreate, ExerciseDataResponse, ExerciseDataUpdate
-from routes import auth, user, exercises
-from database import engine
+from routes import auth, user, exercises, chatbot
+from database import engine, init_db
 from models.user import Base, User
 from CRUD import user_exercise, users
 from sqlalchemy.ext.asyncio import AsyncSession, AsyncEngine
@@ -29,7 +30,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])
 app.include_router(user.router, prefix="/users", tags=["Users"])
 app.include_router(exercises.router, prefix="/exercises", tags=["Exercises"])
-
+app.include_router(chatbot.router)
 @app.on_event("startup")
 async def on_startup():
     """Create database tables on startup."""

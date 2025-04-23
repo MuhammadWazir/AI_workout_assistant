@@ -17,7 +17,7 @@ oauth_2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "fallback-secret-key") 
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 300))
 
 async def get_current_user(token: str = Depends(oauth_2_scheme), db: AsyncSession = Depends(get_db)) -> User:
     credentials_exception = HTTPException(
