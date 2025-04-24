@@ -251,13 +251,13 @@ const analyzeShoulderPress = (landmarks) => {
   
 
   const initialPosition =
-    calculateAngle(leftWrist, leftElbow, leftShoulder) < 90 &&
-    calculateAngle(rightWrist, rightElbow, rightShoulder) < 90
+    calculateAngle(leftWrist, leftElbow, leftShoulder) < 120 &&
+    calculateAngle(rightWrist, rightElbow, rightShoulder) < 120
       ? 1
       : 0
   const armsTooWide =
-  initialPosition==1 & (calculateAngle(leftShoulder, rightShoulder, rightElbow) > 175 &&
-  calculateAngle(rightShoulder, leftShoulder, leftElbow) > 175)
+  initialPosition==1 & (calculateAngle(leftShoulder, rightShoulder, rightElbow) > 170 &&
+  calculateAngle(rightShoulder, leftShoulder, leftElbow) > 170)
         ? 1
         : 0
   const breakpoint =
@@ -288,7 +288,7 @@ const analyzeStraightCableLateralRaises = (landmarks) => {
   const bentArms = leftAngle < 130 || rightAngle < 130 ? 1 : 0
 
   const initialPosition =
-    calculateAngle(leftElbow, leftShoulder, leftHip) < 30 && calculateAngle(rightElbow, rightShoulder, rightHip) < 30
+    calculateAngle(leftElbow, leftShoulder, leftHip) < 45 && calculateAngle(rightElbow, rightShoulder, rightHip) < 45
       ? 1
       : 0
   const breakpoint =
@@ -315,7 +315,7 @@ const analyzeBenchPress = (landmarks) => {
 
   const shoulderWidth = Math.abs(leftShoulder.x - rightShoulder.x)
   const wristWidth    = Math.abs(leftWrist.x    - rightWrist.x)
-  const wristsTooNarrow = wristWidth < 1.3 * shoulderWidth ? 1 : 0
+  const wristsTooNarrow = wristWidth < shoulderWidth ? 1.2 : 0
 
   const initialPosition =
     calculateAngle(leftWrist, leftElbow, leftShoulder) < 120 &&
@@ -361,7 +361,7 @@ const analyzeInclinedPress = (landmarks) => {
     calculateAngle(rightWrist, rightElbow, rightShoulder) > 160
       ? 1
       : 0
-
+  console.log((calculateAngle(leftShoulder, rightShoulder, rightElbow)))
   return {
     armsTooWide,
     breakpoint,
@@ -887,7 +887,7 @@ function Exercise() {
         mistakeKeys.forEach((key) => {
           if (lastFrame[key] === 1) {
             mistakeCountersRef.current[key] = (mistakeCountersRef.current[key] || 0) + 1
-            if (mistakeCountersRef.current[key] === 10) {
+            if (mistakeCountersRef.current[key] === 2) {
               // Audio feedback
               if (feedbackMode === "audio" || feedbackMode === "both") playAudio(slug, key)
               if (feedbackMode === "text" || feedbackMode === "both") {

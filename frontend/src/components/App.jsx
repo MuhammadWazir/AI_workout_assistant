@@ -7,7 +7,9 @@ import Exercise from './Exercise/Exercise';
 import Report from './Report/Report';
 import WorkoutTrackerDate from './WorkoutTrackerDate/WorkoutTrackerDate';
 import WorkoutTrackerByName from './WorkoutTrackerByName/WorkoutTrackerByName';
+import Chatbot from './Chatbot/Chatbot';
 import '../styles/main.css';
+
 
 function App() {
   return (
@@ -21,6 +23,7 @@ function App() {
           <Route path="/report/:name" element={<Report />} />
           <Route path="/workout-tracker-date" element={<WorkoutTrackerDate />} />
           <Route path="/workout-tracker-name" element={<WorkoutTrackerByName />} />
+          <Route path="/chatbot" element={<Chatbot />} />
         </Routes>
       </div>
     </Router>

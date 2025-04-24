@@ -35,6 +35,9 @@ const WorkoutTrackerDate = () => {
         navigate("/login");
       }
     }
+    else{
+      navigate("login");
+    }
       const response = await axios.get(`http://localhost:8080/Exercise/date/${workout_date}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
