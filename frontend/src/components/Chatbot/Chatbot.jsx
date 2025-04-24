@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import {jwtDecode} from "jwt-decode"
 import axios from "axios"
-import "./chatbot.css"
+// import "./chatbot.css"
 
 const Chatbot = () => {
   const [messages, setMessages] = useState([
