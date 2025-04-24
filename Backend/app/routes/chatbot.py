@@ -13,12 +13,11 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 
 class ChatIn(BaseModel):
-    user_id: int
     message: str
 
 
 @router.post("/send")
-async def send(msg: ChatIn, db: AsyncSession = Depends(get_db)):
+async def send(msg: ChatIn,current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     """
     Accepts a user message, saves it, invokes the LLM-based chat service,
     persists the bot reply, and returns it.
