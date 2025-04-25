@@ -1,10 +1,10 @@
-# app/services/llm.py
-
 import os
+from dotenv import load_dotenv
 from groq import Groq
 
-client = Groq(api_key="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")
+load_dotenv()
 
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL_ID = "meta-llama/llama-4-scout-17b-16e-instruct"
 
 def generate_response(data_block: str, history_block: str, user_text: str) -> str:
