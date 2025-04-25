@@ -4,7 +4,7 @@ import { Camera } from "@mediapipe/camera_utils"
 import { Pose, PoseLandmark } from "@mediapipe/pose"
 import axios from "axios"
 import "./Exercise.css"
-
+import * as tf from '@tensorflow/tfjs';
 // Fallback mapping for landmark indexes.
 // If PoseLandmark is undefined, these default numeric indexes will be used.
 const LANDMARKS = {
@@ -453,35 +453,47 @@ const analyzePlank = async (landmarks) => {
     LANDMARKS.RIGHT_HEEL,
     LANDMARKS.LEFT_FOOT_INDEX,
     LANDMARKS.RIGHT_FOOT_INDEX,
-  ]
+  ];
 
-  const points = parts.map((part) => getCoordinates(landmarks, part))
+  // Get coordinates for all relevant landmarks
+  const points = parts.map((part) => getCoordinates(landmarks, part));
 
   try {
-    const response = await axios.post("http://localhost:3000/exercises/plank", { points }, { timeout: 5000 })
-
-    if (response.data && (response.data.back_too_low !== undefined || response.data.back_too_high !== undefined)) {
-      return {
-        back_too_low: Boolean(response.data.back_too_low),
-        back_too_high: Boolean(response.data.back_too_high),
-      }
-    } else {
-      console.log("Unexpected plank response format:", response.data)
-    }
+    // Load the plank model from local public/models directory
+    const model = await tf.loadLayersModel('/models/plank_model/model.json');
+    
+    // Prepare input data - flatten the points array into a 1D array
+    const inputData = points.flatMap(point => [point.x, point.y, point.z]);
+    
+    // Create a tensor with shape [1, num_features] - 1 sample with all features
+    const inputTensor = tf.tensor2d([inputData], [1, inputData.length]);
+    
+    // Make prediction
+    const prediction = model.predict(inputTensor);
+    const predictionData = await prediction.data();
+    
+    // Clean up tensors to prevent memory leaks
+    inputTensor.dispose();
+    prediction.dispose();
+    
+    // Assuming model outputs [back_too_low_prob, back_too_high_prob]
+    const [back_too_low_prob, back_too_high_prob] = predictionData;
+    
+    // Convert probabilities to binary predictions (using 0.5 as threshold)
+    return {
+      back_too_low: back_too_low_prob > 0.5 ? 1 : 0,
+      back_too_high: back_too_high_prob > 0.5 ? 1 : 0
+    };
+    
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (error.response) {
-        console.log("Plank server error:", error.response.status, error.response.data)
-      } else if (error.request) {
-        console.log("No response received from plank analysis")
-      } else {
-        console.log("Plank request setup error:", error.message)
-      }
-    } else {
-      console.log("Error during plank analysis:", error)
-    }
+    console.error("Error during plank analysis with local model:", error);
+    // Return default values in case of error
+    return {
+      back_too_low: 0,
+      back_too_high: 0
+    };
   }
-}
+};
 
 const calculatePositionFlagsBicepCurls = (landmarks) => {
   const leftShoulder = getCoordinates(landmarks, LANDMARKS.LEFT_SHOULDER)
@@ -504,47 +516,70 @@ const calculatePositionFlagsBicepCurls = (landmarks) => {
 }
 
 const analyzeBicepCurls = async (landmarks) => {
-  const parts = [
+  // 1) Which landmarks to use
+  const BICEP_LANDMARKS = [
     LANDMARKS.NOSE,
     LANDMARKS.LEFT_SHOULDER,
     LANDMARKS.RIGHT_SHOULDER,
-    LANDMARKS.LEFT_ELBOW,
     LANDMARKS.RIGHT_ELBOW,
-    LANDMARKS.LEFT_WRIST,
+    LANDMARKS.LEFT_ELBOW,
     LANDMARKS.RIGHT_WRIST,
+    LANDMARKS.LEFT_WRIST,
     LANDMARKS.LEFT_HIP,
-    LANDMARKS.RIGHT_HIP,
-  ]
-  const points = parts.map((part) => getCoordinates(landmarks, part))
-  const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks)
+    LANDMARKS.RIGHT_HIP
+  ];
+
+  // 2) Total features: 6 points × 3 coords each
+  const NUM_FEATURES = BICEP_LANDMARKS.length * 3;
 
   try {
-    // Increase timeout to 10000ms to allow more processing time.
-    const response = await axios.post("http://localhost:3000/exercises/bicep-curls", { points }, { timeout: 10000 })
+    // --- Extract & (optionally) normalize coordinates ---
+    const points = BICEP_LANDMARKS.map(part => getCoordinates(landmarks, part));
+    let inputArray = points.flatMap(p => [p.x, p.y, p.z]);
 
-    if (response.data && (response.data.leaned_back !== undefined || response.data.correct !== undefined)) {
-      const analysisResult = {
-        leaned_back: response.data.leaned_back,
-        initialPosition,
-        breakpoint,
-      }
-      console.log("Bicep curls analysis result:", analysisResult)
-      return analysisResult
-    } else {
-      console.error("Unexpected bicep curls response format:", response.data)
-      return null
+    // Zero-pad if your model expects a fixed size
+    while (inputArray.length < NUM_FEATURES) {
+      inputArray.push(0);
     }
+
+    // e.g. normalize to [0,1] if your model was trained on scaled data
+    // inputArray = inputArray.map(v => v / SCALE_FACTOR);
+
+    // --- Load & prepare the model ---
+    await tf.ready(); 
+    const model = await tf.loadLayersModel('/models/biceps_dnn_model/model.json');  // :contentReference[oaicite:0]{index=0}
+
+    // If the JSON lacked an inputShape, explicitly build it
+    // so tfjs can instantiate the InputLayer :contentReference[oaicite:1]{index=1}
+    if (!model.inputs || model.inputs.length === 0) {
+      model.build([null, NUM_FEATURES]);
+    }
+
+    // --- Predict ---
+    // Create a 2D tensor: shape = [batchSize=1, NUM_FEATURES]
+    const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);  // :contentReference[oaicite:2]{index=2}
+    const prediction = model.predict(inputTensor);
+    const results = await prediction.data();
+
+    // --- Post-process as before ---
+    const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks);
+    return {
+      leaned_back: results[0] > 0.5 ? 1 : 0,
+      initialPosition,
+      breakpoint
+    };
+
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (error.code === "ECONNABORTED") {
-        console.error("Bicep curls analysis timed out after 10000ms.")
-      }
-    }
-    console.error("Error during bicep curls analysis:", error)
-    // Fallback: return a default result so processing can continue.
-    return { leaned_back: 0, initialPosition, breakpoint }
+    console.error("Bicep analysis failed, using fallback:", error);
+    const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks);
+    return {
+      leaned_back: 0,
+      initialPosition,
+      breakpoint
+    };
   }
-}
+};
+
 
 const calculatePositionFlagsLunges = (landmarks) => {
   const leftHip = getCoordinates(landmarks, LANDMARKS.LEFT_HIP)
@@ -576,36 +611,52 @@ const analyzeLunges = async (landmarks) => {
     LANDMARKS.RIGHT_HEEL,
     LANDMARKS.LEFT_FOOT_INDEX,
     LANDMARKS.RIGHT_FOOT_INDEX,
-  ]
-  const points = parts.map((part) => getCoordinates(landmarks, part))
-  const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks)
+  ];
+
+  // Get coordinates for all relevant landmarks
+  const points = parts.map((part) => getCoordinates(landmarks, part));
 
   try {
-    const response = await axios.post("http://localhost:3000/exercises/lunges", { points }, { timeout: 5000 })
-
-    if (response.data && (response.data.knee_over_toe !== undefined || response.data.correct !== undefined)) {
-      return {
-        knee_over_toe: response.data.knee_over_toe,
-        initialPosition,
-        breakpoint,
-      }
-    } else {
-      console.log("Unexpected lunges response format:", response.data)
-    }
+    // Load the lunges model from local public/models directory
+    const model = await tf.loadLayersModel('/models/lunges_dnn_model/model.json');
+    
+    // Prepare input data - flatten the points array into a 1D array
+    const inputData = points.flatMap(point => [point.x, point.y, point.z]);
+    
+    // Create a tensor with shape [1, num_features] - 1 sample with all features
+    const inputTensor = tf.tensor2d([inputData], [1, inputData.length]);
+    
+    // Make prediction
+    const prediction = model.predict(inputTensor);
+    const predictionData = await prediction.data();
+    
+    // Clean up tensors to prevent memory leaks
+    inputTensor.dispose();
+    prediction.dispose();
+    
+    // Get position flags (reusing the existing function)
+    const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks);
+    
+    // Assuming model outputs [knee_over_toe_prob]
+    const [knee_over_toe_prob] = predictionData;
+    
+    return {
+      knee_over_toe: knee_over_toe_prob > 0.5 ? 1 : 0,  // Using 0.5 as threshold
+      initialPosition,
+      breakpoint
+    };
+    
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (error.response) {
-        console.log("Lunges server error:", error.response.status, error.response.data)
-      } else if (error.request) {
-        console.log("No response received from lunges analysis")
-      } else {
-        console.log("Lunges request setup error:", error.message)
-      }
-    } else {
-      console.log("Error during lunges analysis:", error)
-    }
+    console.error("Error during lunges analysis with local model:", error);
+    // Return default values in case of error
+    const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks);
+    return {
+      knee_over_toe: 0,
+      initialPosition,
+      breakpoint
+    };
   }
-}
+};
 
 // End Analysis Functions
 
