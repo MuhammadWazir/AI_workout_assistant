@@ -434,8 +434,13 @@ const analyzeRopeExtensions = (landmarks) => {
   }
 }
 
-const analyzePlank = async (landmarks) => {
-  const parts = [
+const analyzePlank = async (model, landmarks) => {
+  if (!model) {
+    console.warn('Plank model not loaded');
+    return { back_too_low: 0, back_too_high: 0 };
+  }
+
+  const PLANK_LANDMARKS = [
     LANDMARKS.NOSE,
     LANDMARKS.LEFT_SHOULDER,
     LANDMARKS.RIGHT_SHOULDER,
@@ -455,45 +460,33 @@ const analyzePlank = async (landmarks) => {
     LANDMARKS.RIGHT_FOOT_INDEX,
   ];
 
-  // Get coordinates for all relevant landmarks
-  const points = parts.map((part) => getCoordinates(landmarks, part));
+  const NUM_FEATURES = PLANK_LANDMARKS.length * 3;
 
-  try {
-    // Load the plank model from local public/models directory
-    const model = await tf.loadLayersModel('/models/plank_model/model.json');
-    
-    // Prepare input data - flatten the points array into a 1D array
-    const inputData = points.flatMap(point => [point.x, point.y, point.z]);
-    
-    // Create a tensor with shape [1, num_features] - 1 sample with all features
-    const inputTensor = tf.tensor2d([inputData], [1, inputData.length]);
-    
-    // Make prediction
-    const prediction = model.predict(inputTensor);
-    const predictionData = await prediction.data();
-    
-    // Clean up tensors to prevent memory leaks
-    inputTensor.dispose();
-    prediction.dispose();
-    
-    // Assuming model outputs [back_too_low_prob, back_too_high_prob]
-    const [back_too_low_prob, back_too_high_prob] = predictionData;
-    
-    // Convert probabilities to binary predictions (using 0.5 as threshold)
-    return {
-      back_too_low: back_too_low_prob > 0.5 ? 1 : 0,
-      back_too_high: back_too_high_prob > 0.5 ? 1 : 0
-    };
-    
-  } catch (error) {
-    console.error("Error during plank analysis with local model:", error);
-    // Return default values in case of error
-    return {
-      back_too_low: 0,
-      back_too_high: 0
-    };
-  }
+  // Extract and flatten coordinates
+  const points = PLANK_LANDMARKS.map(part => getCoordinates(landmarks, part));
+  const inputArray = [];
+  points.forEach(p => inputArray.push(p.x, p.y, p.z));
+  // Zero-pad if needed
+  while (inputArray.length < NUM_FEATURES) inputArray.push(0);
+
+  // Predict
+  const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);
+  const prediction = model.predict(inputTensor);
+  const predictionData = await prediction.data();
+
+  // Clean up
+  inputTensor.dispose();
+  prediction.dispose();
+
+  // Output labels
+  const [back_too_low_prob, back_too_high_prob] = predictionData;
+
+  return {
+    back_too_low: back_too_low_prob > 0.5 ? 1 : 0,
+    back_too_high: back_too_high_prob > 0.5 ? 1 : 0
+  };
 };
+
 
 const calculatePositionFlagsBicepCurls = (landmarks) => {
   const leftShoulder = getCoordinates(landmarks, LANDMARKS.LEFT_SHOULDER)
@@ -515,69 +508,50 @@ const calculatePositionFlagsBicepCurls = (landmarks) => {
   return { initialPosition, breakpoint }
 }
 
-const analyzeBicepCurls = async (landmarks) => {
-  // 1) Which landmarks to use
+const analyzeBicepCurls = async (model, landmarks) => {
+  if (!model) {
+    console.warn('Biceps model not loaded');
+    return { leaned_back: 0, initialPosition: null, breakpoint: null };
+  }
+
+  // 1) Relevant landmarks for bicep curls
   const BICEP_LANDMARKS = [
     LANDMARKS.NOSE,
     LANDMARKS.LEFT_SHOULDER,
     LANDMARKS.RIGHT_SHOULDER,
-    LANDMARKS.RIGHT_ELBOW,
     LANDMARKS.LEFT_ELBOW,
-    LANDMARKS.RIGHT_WRIST,
+    LANDMARKS.RIGHT_ELBOW,
     LANDMARKS.LEFT_WRIST,
+    LANDMARKS.RIGHT_WRIST,
     LANDMARKS.LEFT_HIP,
-    LANDMARKS.RIGHT_HIP
+    LANDMARKS.RIGHT_HIP,
   ];
-
-  // 2) Total features: 6 points × 3 coords each
   const NUM_FEATURES = BICEP_LANDMARKS.length * 3;
 
-  try {
-    // --- Extract & (optionally) normalize coordinates ---
-    const points = BICEP_LANDMARKS.map(part => getCoordinates(landmarks, part));
-    let inputArray = points.flatMap(p => [p.x, p.y, p.z]);
+  // 2) Extract and flatten coordinates
+  const points = BICEP_LANDMARKS.map(part => getCoordinates(landmarks, part));
+  const inputArray = [];
+  points.forEach(p => inputArray.push(p.x, p.y, p.z));
+  // Zero-pad if needed
+  while (inputArray.length < NUM_FEATURES) inputArray.push(0);
 
-    // Zero-pad if your model expects a fixed size
-    while (inputArray.length < NUM_FEATURES) {
-      inputArray.push(0);
-    }
+  // 3) Predict
+  const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);
+  const prediction = model.predict(inputTensor);
+  const [prob] = await prediction.data();
 
-    // e.g. normalize to [0,1] if your model was trained on scaled data
-    // inputArray = inputArray.map(v => v / SCALE_FACTOR);
+  // 4) Clean up
+  inputTensor.dispose();
+  prediction.dispose();
 
-    // --- Load & prepare the model ---
-    await tf.ready(); 
-    const model = await tf.loadLayersModel('/models/biceps_dnn_model/model.json');  // :contentReference[oaicite:0]{index=0}
+  // 5) Other flags
+  const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks);
 
-    // If the JSON lacked an inputShape, explicitly build it
-    // so tfjs can instantiate the InputLayer :contentReference[oaicite:1]{index=1}
-    if (!model.inputs || model.inputs.length === 0) {
-      model.build([null, NUM_FEATURES]);
-    }
-
-    // --- Predict ---
-    // Create a 2D tensor: shape = [batchSize=1, NUM_FEATURES]
-    const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);  // :contentReference[oaicite:2]{index=2}
-    const prediction = model.predict(inputTensor);
-    const results = await prediction.data();
-
-    // --- Post-process as before ---
-    const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks);
-    return {
-      leaned_back: results[0] > 0.5 ? 1 : 0,
-      initialPosition,
-      breakpoint
-    };
-
-  } catch (error) {
-    console.error("Bicep analysis failed, using fallback:", error);
-    const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks);
-    return {
-      leaned_back: 0,
-      initialPosition,
-      breakpoint
-    };
-  }
+  return {
+    leaned_back: prob > 0.5 ? 1 : 0,
+    initialPosition,
+    breakpoint,
+  };
 };
 
 
@@ -599,8 +573,13 @@ const calculatePositionFlagsLunges = (landmarks) => {
   return { initialPosition, breakpoint }
 }
 
-const analyzeLunges = async (landmarks) => {
-  const parts = [
+const analyzeLunges = async (model, landmarks) => {
+  if (!model) {
+    console.warn('Lunges model not loaded');
+    return { knee_over_toe: 0, initialPosition: null, breakpoint: null };
+  }
+
+  const LUNGE_LANDMARKS = [
     LANDMARKS.LEFT_HIP,
     LANDMARKS.RIGHT_HIP,
     LANDMARKS.LEFT_KNEE,
@@ -612,52 +591,33 @@ const analyzeLunges = async (landmarks) => {
     LANDMARKS.LEFT_FOOT_INDEX,
     LANDMARKS.RIGHT_FOOT_INDEX,
   ];
+  const NUM_FEATURES = LUNGE_LANDMARKS.length * 3;
 
-  // Get coordinates for all relevant landmarks
-  const points = parts.map((part) => getCoordinates(landmarks, part));
+  // Extract and flatten coordinates
+  const points = LUNGE_LANDMARKS.map(part => getCoordinates(landmarks, part));
+  const inputArray = [];
+  points.forEach(p => inputArray.push(p.x, p.y, p.z));
+  // Zero-pad if needed
+  while (inputArray.length < NUM_FEATURES) inputArray.push(0);
 
-  try {
-    // Load the lunges model from local public/models directory
-    const model = await tf.loadLayersModel('/models/lunges_dnn_model/model.json');
-    
-    // Prepare input data - flatten the points array into a 1D array
-    const inputData = points.flatMap(point => [point.x, point.y, point.z]);
-    
-    // Create a tensor with shape [1, num_features] - 1 sample with all features
-    const inputTensor = tf.tensor2d([inputData], [1, inputData.length]);
-    
-    // Make prediction
-    const prediction = model.predict(inputTensor);
-    const predictionData = await prediction.data();
-    
-    // Clean up tensors to prevent memory leaks
-    inputTensor.dispose();
-    prediction.dispose();
-    
-    // Get position flags (reusing the existing function)
-    const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks);
-    
-    // Assuming model outputs [knee_over_toe_prob]
-    const [knee_over_toe_prob] = predictionData;
-    
-    return {
-      knee_over_toe: knee_over_toe_prob > 0.5 ? 1 : 0,  // Using 0.5 as threshold
-      initialPosition,
-      breakpoint
-    };
-    
-  } catch (error) {
-    console.error("Error during lunges analysis with local model:", error);
-    // Return default values in case of error
-    const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks);
-    return {
-      knee_over_toe: 0,
-      initialPosition,
-      breakpoint
-    };
-  }
+  // Predict
+  const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);
+  const prediction = model.predict(inputTensor);
+  const [prob] = await prediction.data();
+
+  // Clean up
+  inputTensor.dispose();
+  prediction.dispose();
+
+  // Flags
+  const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks);
+
+  return {
+    knee_over_toe: prob > 0.5 ? 1 : 0,
+    initialPosition,
+    breakpoint
+  };
 };
-
 // End Analysis Functions
 
 function Exercise() {
@@ -673,7 +633,36 @@ function Exercise() {
   const [alertMessage, setAlertMessage] = useState("")
   const [showAlert, setShowAlert] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-
+  const bicepsModelRef = useRef(null);
+  const lungesModelRef = useRef(null);
+  const planksModelRef = useRef(null);
+  useEffect(() => {
+    (async () => {
+      await tf.ready();
+      bicepsModelRef.current = await tf.loadLayersModel(
+        "/models/biceps_dnn_model/model.json"
+      );
+      console.log("Model loaded cleanly!");
+    })();
+  }, []);
+  useEffect(() => {
+    (async () => {
+      await tf.ready();
+      lungesModelRef.current = await tf.loadLayersModel(
+        "/models/lunges_dnn_model/model.json"
+      );
+      console.log("Model loaded cleanly!");
+    })();
+  }, []);
+  useEffect(() => {
+    (async () => {
+      await tf.ready();
+      planksModelRef.current = await tf.loadLayersModel(
+        "/models/plank_model/model.json"
+      );
+      console.log("Model loaded cleanly!");
+    })();
+  }, []);
   useEffect(() => {
     const token = localStorage.getItem("access_token")
     if (token) {
@@ -807,13 +796,13 @@ function Exercise() {
             analysisResult = analyzeInclinedPress(landmarks)
             break
           case "plank":
-            analysisResult = await analyzePlank(landmarks)
+            analysisResult = await analyzePlank(planksModelRef.current,landmarks)
             break
           case "bicep_curls":
-            analysisResult = await analyzeBicepCurls(landmarks)
+            analysisResult=  await analyzeBicepCurls(bicepsModelRef.current, landmarks);
             break
           case "lunges":
-            analysisResult = await analyzeLunges(landmarks)
+            analysisResult = await analyzeLunges(lungesModelRef.currentlandmarks)
             break
           default:
             console.warn("Unknown exercise slug:", slug)
@@ -1050,6 +1039,9 @@ function Exercise() {
     const totalFrames = frameResults.length
     const mistakeCounts = {}
     let frame = frameResults[0];
+    if(!frame){
+      navigate("/");
+    }
     Object.keys(frame).forEach((key) => {
       if (key !== "breakpoint" && key !== "initialPosition") {
           mistakeCounts[key] =0;
