@@ -4,7 +4,7 @@ import { Camera } from "@mediapipe/camera_utils"
 import { Pose, PoseLandmark } from "@mediapipe/pose"
 import axios from "axios"
 import "./Exercise.css"
-
+import * as tf from '@tensorflow/tfjs';
 // Fallback mapping for landmark indexes.
 // If PoseLandmark is undefined, these default numeric indexes will be used.
 const LANDMARKS = {
@@ -434,8 +434,13 @@ const analyzeRopeExtensions = (landmarks) => {
   }
 }
 
-const analyzePlank = async (landmarks) => {
-  const parts = [
+const analyzePlank = async (model, landmarks) => {
+  if (!model) {
+    console.warn('Plank model not loaded');
+    return { back_too_low: 0, back_too_high: 0 };
+  }
+
+  const PLANK_LANDMARKS = [
     LANDMARKS.NOSE,
     LANDMARKS.LEFT_SHOULDER,
     LANDMARKS.RIGHT_SHOULDER,
@@ -453,35 +458,35 @@ const analyzePlank = async (landmarks) => {
     LANDMARKS.RIGHT_HEEL,
     LANDMARKS.LEFT_FOOT_INDEX,
     LANDMARKS.RIGHT_FOOT_INDEX,
-  ]
+  ];
 
-  const points = parts.map((part) => getCoordinates(landmarks, part))
+  const NUM_FEATURES = PLANK_LANDMARKS.length * 3;
 
-  try {
-    const response = await axios.post("http://localhost:3000/exercises/plank", { points }, { timeout: 5000 })
+  // Extract and flatten coordinates
+  const points = PLANK_LANDMARKS.map(part => getCoordinates(landmarks, part));
+  const inputArray = [];
+  points.forEach(p => inputArray.push(p.x, p.y, p.z));
+  // Zero-pad if needed
+  while (inputArray.length < NUM_FEATURES) inputArray.push(0);
 
-    if (response.data && (response.data.back_too_low !== undefined || response.data.back_too_high !== undefined)) {
-      return {
-        back_too_low: Boolean(response.data.back_too_low),
-        back_too_high: Boolean(response.data.back_too_high),
-      }
-    } else {
-      console.log("Unexpected plank response format:", response.data)
-    }
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (error.response) {
-        console.log("Plank server error:", error.response.status, error.response.data)
-      } else if (error.request) {
-        console.log("No response received from plank analysis")
-      } else {
-        console.log("Plank request setup error:", error.message)
-      }
-    } else {
-      console.log("Error during plank analysis:", error)
-    }
-  }
-}
+  // Predict
+  const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);
+  const prediction = model.predict(inputTensor);
+  const predictionData = await prediction.data();
+
+  // Clean up
+  inputTensor.dispose();
+  prediction.dispose();
+
+  // Output labels
+  const [back_too_low_prob, back_too_high_prob] = predictionData;
+
+  return {
+    back_too_low: back_too_low_prob > 0.5 ? 1 : 0,
+    back_too_high: back_too_high_prob > 0.5 ? 1 : 0
+  };
+};
+
 
 const calculatePositionFlagsBicepCurls = (landmarks) => {
   const leftShoulder = getCoordinates(landmarks, LANDMARKS.LEFT_SHOULDER)
@@ -503,8 +508,14 @@ const calculatePositionFlagsBicepCurls = (landmarks) => {
   return { initialPosition, breakpoint }
 }
 
-const analyzeBicepCurls = async (landmarks) => {
-  const parts = [
+const analyzeBicepCurls = async (model, landmarks) => {
+  if (!model) {
+    console.warn('Biceps model not loaded');
+    return { leaned_back: 0, initialPosition: null, breakpoint: null };
+  }
+
+  // 1) Relevant landmarks for bicep curls
+  const BICEP_LANDMARKS = [
     LANDMARKS.NOSE,
     LANDMARKS.LEFT_SHOULDER,
     LANDMARKS.RIGHT_SHOULDER,
@@ -514,37 +525,35 @@ const analyzeBicepCurls = async (landmarks) => {
     LANDMARKS.RIGHT_WRIST,
     LANDMARKS.LEFT_HIP,
     LANDMARKS.RIGHT_HIP,
-  ]
-  const points = parts.map((part) => getCoordinates(landmarks, part))
-  const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks)
+  ];
+  const NUM_FEATURES = BICEP_LANDMARKS.length * 3;
 
-  try {
-    // Increase timeout to 10000ms to allow more processing time.
-    const response = await axios.post("http://localhost:3000/exercises/bicep-curls", { points }, { timeout: 10000 })
+  // 2) Extract and flatten coordinates
+  const points = BICEP_LANDMARKS.map(part => getCoordinates(landmarks, part));
+  const inputArray = [];
+  points.forEach(p => inputArray.push(p.x, p.y, p.z));
+  // Zero-pad if needed
+  while (inputArray.length < NUM_FEATURES) inputArray.push(0);
 
-    if (response.data && (response.data.leaned_back !== undefined || response.data.correct !== undefined)) {
-      const analysisResult = {
-        leaned_back: response.data.leaned_back,
-        initialPosition,
-        breakpoint,
-      }
-      console.log("Bicep curls analysis result:", analysisResult)
-      return analysisResult
-    } else {
-      console.error("Unexpected bicep curls response format:", response.data)
-      return null
-    }
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (error.code === "ECONNABORTED") {
-        console.error("Bicep curls analysis timed out after 10000ms.")
-      }
-    }
-    console.error("Error during bicep curls analysis:", error)
-    // Fallback: return a default result so processing can continue.
-    return { leaned_back: 0, initialPosition, breakpoint }
-  }
-}
+  // 3) Predict
+  const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);
+  const prediction = model.predict(inputTensor);
+  const [prob] = await prediction.data();
+
+  // 4) Clean up
+  inputTensor.dispose();
+  prediction.dispose();
+
+  // 5) Other flags
+  const { initialPosition, breakpoint } = calculatePositionFlagsBicepCurls(landmarks);
+
+  return {
+    leaned_back: prob > 0.5 ? 1 : 0,
+    initialPosition,
+    breakpoint,
+  };
+};
+
 
 const calculatePositionFlagsLunges = (landmarks) => {
   const leftHip = getCoordinates(landmarks, LANDMARKS.LEFT_HIP)
@@ -564,8 +573,13 @@ const calculatePositionFlagsLunges = (landmarks) => {
   return { initialPosition, breakpoint }
 }
 
-const analyzeLunges = async (landmarks) => {
-  const parts = [
+const analyzeLunges = async (model, landmarks) => {
+  if (!model) {
+    console.warn('Lunges model not loaded');
+    return { knee_over_toe: 0, initialPosition: null, breakpoint: null };
+  }
+
+  const LUNGE_LANDMARKS = [
     LANDMARKS.LEFT_HIP,
     LANDMARKS.RIGHT_HIP,
     LANDMARKS.LEFT_KNEE,
@@ -576,37 +590,34 @@ const analyzeLunges = async (landmarks) => {
     LANDMARKS.RIGHT_HEEL,
     LANDMARKS.LEFT_FOOT_INDEX,
     LANDMARKS.RIGHT_FOOT_INDEX,
-  ]
-  const points = parts.map((part) => getCoordinates(landmarks, part))
-  const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks)
+  ];
+  const NUM_FEATURES = LUNGE_LANDMARKS.length * 3;
 
-  try {
-    const response = await axios.post("http://localhost:3000/exercises/lunges", { points }, { timeout: 5000 })
+  // Extract and flatten coordinates
+  const points = LUNGE_LANDMARKS.map(part => getCoordinates(landmarks, part));
+  const inputArray = [];
+  points.forEach(p => inputArray.push(p.x, p.y, p.z));
+  // Zero-pad if needed
+  while (inputArray.length < NUM_FEATURES) inputArray.push(0);
 
-    if (response.data && (response.data.knee_over_toe !== undefined || response.data.correct !== undefined)) {
-      return {
-        knee_over_toe: response.data.knee_over_toe,
-        initialPosition,
-        breakpoint,
-      }
-    } else {
-      console.log("Unexpected lunges response format:", response.data)
-    }
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (error.response) {
-        console.log("Lunges server error:", error.response.status, error.response.data)
-      } else if (error.request) {
-        console.log("No response received from lunges analysis")
-      } else {
-        console.log("Lunges request setup error:", error.message)
-      }
-    } else {
-      console.log("Error during lunges analysis:", error)
-    }
-  }
-}
+  // Predict
+  const inputTensor = tf.tensor2d([inputArray], [1, NUM_FEATURES]);
+  const prediction = model.predict(inputTensor);
+  const [prob] = await prediction.data();
 
+  // Clean up
+  inputTensor.dispose();
+  prediction.dispose();
+
+  // Flags
+  const { initialPosition, breakpoint } = calculatePositionFlagsLunges(landmarks);
+
+  return {
+    knee_over_toe: prob > 0.5 ? 1 : 0,
+    initialPosition,
+    breakpoint
+  };
+};
 // End Analysis Functions
 
 function Exercise() {
@@ -622,7 +633,36 @@ function Exercise() {
   const [alertMessage, setAlertMessage] = useState("")
   const [showAlert, setShowAlert] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-
+  const bicepsModelRef = useRef(null);
+  const lungesModelRef = useRef(null);
+  const planksModelRef = useRef(null);
+  useEffect(() => {
+    (async () => {
+      await tf.ready();
+      bicepsModelRef.current = await tf.loadLayersModel(
+        "/models/biceps_dnn_model/model.json"
+      );
+      console.log("Model loaded cleanly!");
+    })();
+  }, []);
+  useEffect(() => {
+    (async () => {
+      await tf.ready();
+      lungesModelRef.current = await tf.loadLayersModel(
+        "/models/lunges_dnn_model/model.json"
+      );
+      console.log("Model loaded cleanly!");
+    })();
+  }, []);
+  useEffect(() => {
+    (async () => {
+      await tf.ready();
+      planksModelRef.current = await tf.loadLayersModel(
+        "/models/plank_model/model.json"
+      );
+      console.log("Model loaded cleanly!");
+    })();
+  }, []);
   useEffect(() => {
     const token = localStorage.getItem("access_token")
     if (token) {
@@ -756,13 +796,13 @@ function Exercise() {
             analysisResult = analyzeInclinedPress(landmarks)
             break
           case "plank":
-            analysisResult = await analyzePlank(landmarks)
+            analysisResult = await analyzePlank(planksModelRef.current,landmarks)
             break
           case "bicep_curls":
-            analysisResult = await analyzeBicepCurls(landmarks)
+            analysisResult=  await analyzeBicepCurls(bicepsModelRef.current, landmarks);
             break
           case "lunges":
-            analysisResult = await analyzeLunges(landmarks)
+            analysisResult = await analyzeLunges(lungesModelRef.currentlandmarks)
             break
           default:
             console.warn("Unknown exercise slug:", slug)
@@ -999,6 +1039,9 @@ function Exercise() {
     const totalFrames = frameResults.length
     const mistakeCounts = {}
     let frame = frameResults[0];
+    if(!frame){
+      navigate("/");
+    }
     Object.keys(frame).forEach((key) => {
       if (key !== "breakpoint" && key !== "initialPosition") {
           mistakeCounts[key] =0;
