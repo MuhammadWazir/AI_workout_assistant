@@ -18,22 +18,16 @@ class ChatIn(BaseModel):
 
 @router.post("/send")
 async def send(msg: ChatIn,current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    """
-    Accepts a user message, saves it, invokes the LLM-based chat service,
-    persists the bot reply, and returns it.
-    """
     try:
-        reply = await handle_user_message(db, msg.user_id, msg.message)
+        reply = await handle_user_message(db, current_user.id, msg.message)
     except Exception as e:
+        print("I AM FAILINRG HEREEE")
         raise HTTPException(status_code=500, detail="Chat service error")
     return {"reply": reply}
 
 
 @router.get("/history/")
 async def history(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    """
-    Returns the full chat history for a given user, ordered by timestamp.
-    """
     result = await db.execute(
         select(ChatMessage)
         .where(ChatMessage.user_id == current_user.id)

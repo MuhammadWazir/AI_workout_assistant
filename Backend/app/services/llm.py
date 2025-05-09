@@ -4,7 +4,8 @@ from groq import Groq
 
 load_dotenv()
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+# client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+client = Groq(api_key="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")
 MODEL_ID = "meta-llama/llama-4-scout-17b-16e-instruct"
 
 def generate_response(data_block: str, history_block: str, user_text: str) -> str:
@@ -27,15 +28,19 @@ def generate_response(data_block: str, history_block: str, user_text: str) -> st
         }
     ]
 
-    # 4) Fire off the request; stream=False for simplicity
-    completion = client.chat.completions.create(
+    try:
+        completion = client.chat.completions.create(
         model=MODEL_ID,
         messages=messages,
         temperature=0.7,
         max_tokens=150,
         top_p=0.9,
-        stream=False,   # set True if you want to consume chunks
-    )
+        stream=False,  
+        )
+        print("COMPLETION: ", completion)
+    except Exception as e:
+        print("BOOOOOOOOOOOOOOOOOOOOOOOOOooo")
+        print(e)
+        return "Sorry, I couldn't process your request. Please try again later."
 
-    # 5) Extract and return the assistant’s reply
     return completion.choices[0].message.content.strip()
