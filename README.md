@@ -37,7 +37,7 @@ Your video stays on your device. Pose tracking and form checks run in the browse
 | Cable crossover | Bent arms at the end of the movement | Joint angles |
 | Overhead rope extensions | Elbows flaring out | Joint angles |
 
-\* Built, but not working properly in the live app yet. See [What's next](#whats-next).
+\* Built, but not working properly in the live app yet.
 
 For bicep curls, we compared several models. The neural network reached 93% accuracy on the test set, against 81% for the best of the others. The notebooks are in [`models/`](models).
 
@@ -80,9 +80,3 @@ npm run dev
 ```
 
 Then open http://localhost:5173.
-
-## What's next
-
-- Connect the bicep curl, lunge and plank networks to the live page properly.
-- Fix the grip check for the bench press.
-- Make the frontend run on Linux, where two style sheets don't load because of capital letters in their names.
